@@ -31,8 +31,7 @@
 
 ## Updates
 
-**Coming next:** training code.
-
+- **2026-12-25:** [Training code](docs/TRAIN.md) is released.
 - **2026-11-03:** [Evaluation code](docs/EVAL.md) is released.
 - **2026-10-12:** Inference code, pretrained weights, and an interactive viewer are released.
 - **2026-10-01:** Our [paper](https://arxiv.org/abs/2610.01314) is available on arXiv.
@@ -125,13 +124,14 @@ src/arrow/
 ├── models/              # Encoder and query decoder
 ├── infer/               # Input loading and inference
 ├── tasks/               # Reconstruction, tracking and pose queries
+├── train/               # Training, prepared-scene loading, sampling and losses
 ├── eval/
 │   ├── preprocess/      # Dataset preparation
 │   ├── dataset.py       # Shared evaluation data loading
 │   ├── metrics/         # Numerical scoring and reductions
 │   └── tasks/           # Evaluation protocols
 └── viewer/              # Interactive viewer
-configs/                 # Model, inference and evaluation settings
+configs/                 # Model, inference, training and evaluation settings
 docs/                    # Usage and dataset guides
 assets/                  # Example inputs and figures
 ```
@@ -168,7 +168,15 @@ Additional pose, video-depth and reconstruction protocols use the same shared ev
 
 ## Training
 
-Coming next.
+Install the training dependencies and launch training on prepared datasets:
+
+```bash
+uv sync --extra train
+uv run python -m arrow.train --config configs/train/arrow.py --workspace workspace/train/arrow
+```
+
+See the [training guide](docs/TRAIN.md) for distributed runs, resuming, loading
+checkpoints, and data preparation.
 
 ## Citation
 

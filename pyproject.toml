@@ -25,6 +25,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+train = [
+  "trainloop>=0.11,<0.12",
+  "opencv-python-headless>=4.11,<5",
+  "wandb>=0.21,<0.30",
+]
 eval = [
   "opencv-python-headless>=4.11,<5",
   "torchpcl==0.2.2; python_version >= '3.13' and sys_platform == 'linux'",

@@ -10,7 +10,7 @@ from arrow.utils.results_io import save_result
 def main():
     config_parser = argparse.ArgumentParser(add_help=False)
     config_parser.add_argument("--config", nargs="+", help="cfgx config file(s), merged in order")
-    config_parser.add_argument("--overrides", "-o", nargs="*", default=[], help="cfgx key=value overrides")
+    config_parser.add_argument("--overrides", "-o", nargs="*", action="extend", default=[], help="cfgx key=value overrides")
     config_args, _ = config_parser.parse_known_args()
     defaults = (
         cfgx.load(*config_args.config, overrides=config_args.overrides)

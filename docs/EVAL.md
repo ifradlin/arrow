@@ -122,6 +122,15 @@ uv run --extra eval python -m arrow.eval --config configs/eval/benchmarks/kitti_
 uv run --extra eval python -m arrow.eval --config configs/eval/benchmarks/7scenes_recon.py
 ```
 
+To evaluate a local or newly trained checkpoint instead of `ifradlin/arrow`, override
+`interface.checkpoint` (and `output` if the default directory already exists):
+
+```bash
+uv run python -m arrow.eval --config configs/eval/benchmarks/worldtrack.py \
+  -o interface.checkpoint=workspace/train/arrow/checkpoints/latest \
+  -o output=workspace/results/worldtrack-trained
+```
+
 ## Multiple GPUs and nodes
 
 ```bash

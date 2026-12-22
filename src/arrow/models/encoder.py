@@ -16,6 +16,7 @@ import torch
 from einops import rearrange
 from timm.layers.patch_embed import PatchEmbed
 from torch import nn
+from torch.utils.checkpoint import checkpoint
 
 from .layers.block import Block
 from .layers.rope import PositionGetter, RotaryPositionEmbedding2D
@@ -29,8 +30,11 @@ class Encoder(nn.Module):
     [B, F, 3072], concatenating the final local and global attention outputs.
     """
 
-    def __init__(self, pretrained_path=None):
+    def __init__(self, pretrained_path=None, gradient_ckpt=False):
         super().__init__()
+        if gradient_ckpt not in (False, True, "local"):
+            raise ValueError(f"gradient_ckpt must be False, True, or 'local', got {gradient_ckpt!r}")
+        self.gradient_ckpt = gradient_ckpt
         self.embed_dim = 1536
         self.patch_size = 14
         self.patch_start_idx = 1
@@ -119,7 +123,13 @@ class Encoder(nn.Module):
             tokens = rearrange(x, pattern)
             if positions is not None:
                 positions = rearrange(positions, pattern)
-            tokens = block(tokens, pos=positions)
+            ckpt = self.gradient_ckpt is True or (
+                self.gradient_ckpt == "local" and not global_attention
+            )
+            if self.training and ckpt:
+                tokens = checkpoint(block, tokens, pos=positions, use_reentrant=False)
+            else:
+                tokens = block(tokens, pos=positions)
             restore = "b (s n) c -> b s n c" if global_attention else "(b s) n c -> b s n c"
             x = rearrange(tokens, restore, b=batch, s=frames)
             if not global_attention:

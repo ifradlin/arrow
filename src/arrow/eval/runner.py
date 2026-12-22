@@ -39,42 +39,53 @@ def run(config):
     if distributed:
         dist.barrier()
     interface = build(config["interface"])
-    records = []
     log = f"scenes.rank{rank}.jsonl" if distributed else "scenes.jsonl"
     with (output / log).open("w") as stream:
-        for scene in dataset:
+        summary, records = evaluate(dataset, task, interface, stream=stream)
+    if rank == 0:
+        if distributed:
+            with (output / "scenes.jsonl").open("w") as stream:
+                for record in records:
+                    stream.write(json.dumps(json_safe(record), allow_nan=False) + "\n")
+        (output / "summary.json").write_text(json.dumps(summary, indent=2, allow_nan=False) + "\n")
+    return summary
+
+
+def evaluate(dataset, task, interface, *, stream=None, verbose=True):
+    """Shared scoring and aggregation for offline evaluation and training validation."""
+    records = []
+    for scene in dataset:
+        if verbose:
             print(f"{scene.subset}/{scene.name}: {scene.observations.num_frames} frames", flush=True)
-            inputs, targets, details = task.prepare(scene)
-            result = interface(**inputs)
-            score = task.score(targets, result)
-            record = {"subset": scene.subset, "scene": scene.name, "metrics": score.metrics,
-                      "frame_indices": [f["index"] for f in scene.observations.frame_info],
-                      **details,
-                      "image_shape": list(scene.observations.images.shape),
-                      "runtime": result.metadata["runtime"]}
-            if score.metric_aux:
-                record["metric_aux"] = score.metric_aux
-            records.append(record)
+        inputs, targets, details = task.prepare(scene)
+        result = interface(**inputs)
+        score = task.score(targets, result)
+        record = {"subset": scene.subset, "scene": scene.name, "metrics": score.metrics,
+                  "frame_indices": [f["index"] for f in scene.observations.frame_info],
+                  **details,
+                  "image_shape": list(scene.observations.images.shape),
+                  "runtime": result.metadata["runtime"]}
+        if score.metric_aux:
+            record["metric_aux"] = score.metric_aux
+        records.append(record)
+        if stream is not None:
             stream.write(json.dumps(json_safe(record), allow_nan=False) + "\n")
             stream.flush()
-            del result, inputs, targets
-    if distributed:
-        gathered = [[] for _ in range(world_size)]
-        dist.gather_object(records, gathered if rank == 0 else None, dst=0)
-        if rank != 0:
-            return None
+        del result, inputs, targets
+    if dataset.world_size > 1:
+        gathered = [[] for _ in range(dataset.world_size)] if dataset.rank == 0 else None
+        dist.gather_object(records, gathered, dst=0)
+        if gathered is None:
+            return None, []
         # Restore the original scene order from rank-strided shards.
         records = [record for group in zip_longest(*gathered) for record in group if record is not None]
-        with (output / "scenes.jsonl").open("w") as stream:
-            for record in records:
-                stream.write(json.dumps(json_safe(record), allow_nan=False) + "\n")
     scores = defaultdict(list)
     auxiliaries = defaultdict(list)
     for record in records:
         scores[record["subset"]].append(record["metrics"])
         auxiliaries[record["subset"]].append(record.get("metric_aux", {}))
     summary = {
-        "world_size": world_size,
+        "world_size": dataset.world_size,
         "datasets": {
             subset: {"num_scenes": len(scores[subset]), "available_scenes": len(entries),
                      "metrics": task.aggregate(scores[subset], metric_aux=auxiliaries[subset])}
@@ -87,6 +98,4 @@ def run(config):
                                  for subset in members if subset in summary["datasets"]}, members)
             for name, members in dataset.groups.items()
         }
-    summary = json_safe(summary)
-    (output / "summary.json").write_text(json.dumps(summary, indent=2, allow_nan=False) + "\n")
-    return summary
+    return json_safe(summary), records

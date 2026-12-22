@@ -2,6 +2,8 @@ from copy import deepcopy
 import logging
 from pathlib import Path
 
+import cfgx
+
 from huggingface_hub import PyTorchModelHubMixin
 import torch
 from torch import nn
@@ -59,19 +61,43 @@ class ARROW(nn.Module, PyTorchModelHubMixin):
         return model
 
     @classmethod
+    def from_pretrained(cls, pretrained_model_name_or_path, **kwargs):
+        """Load a training checkpoint, a saved model directory, or a Hub model."""
+        path = Path(pretrained_model_name_or_path).resolve()
+        if not (path / "model.safetensors").is_file():
+            for name in ("ema.pt", "model.pt"):
+                if (path / name).is_file():
+                    path /= name
+                    break
+        if path.name in {"model.pt", "ema.pt"} and path.is_file():
+            model_config = cfgx.load(path.parents[2] / "config.py")["model"]
+            model_config["encoder"]["pretrained_path"] = None
+            for component in ("encoder", "decoder"):
+                model_config[component].pop("gradient_ckpt", None)
+            return cls._from_pretrained(model_id=path, config={"model": model_config}, **kwargs)
+        return super().from_pretrained(pretrained_model_name_or_path, **kwargs)
+
+    @classmethod
     def _from_pretrained(
         cls, *, model_id, config, device=None, map_location="cpu", strict=True, **hf_kwargs
     ):
-        """Load one self-contained release directory or Hugging Face repository."""
         from safetensors.torch import load_file
 
         path = Path(model_id)
-        if not path.is_dir():
+        if path.is_dir():
+            path /= "model.safetensors"
+        elif not path.is_file():
             from huggingface_hub import hf_hub_download
 
-            path = Path(
-                hf_hub_download(repo_id=model_id, filename="model.safetensors", **hf_kwargs)
-            ).parent
+            path = Path(hf_hub_download(repo_id=model_id, filename="model.safetensors", **hf_kwargs))
+        if path.suffix == ".pt":
+            weights = torch.load(path, map_location="cpu", weights_only=True, mmap=True)
+            if path.name == "ema.pt":
+                weights = {
+                    k.removeprefix("module."): v for k, v in weights.items() if k.startswith("module.")
+                }
+        else:
+            weights = load_file(path)
         config = deepcopy(config)
         encoder = config["model"]["encoder"]
         if encoder["pretrained_path"] is not None:
@@ -82,7 +108,6 @@ class ARROW(nn.Module, PyTorchModelHubMixin):
                 model_id,
             )
             encoder["pretrained_path"] = None
-        weights = load_file(path / "model.safetensors")
         if any(t.dtype != torch.float32 for t in weights.values()):
             raise ValueError("Release weights must retain FP32 storage")
         with torch.device("meta" if strict else "cpu"):

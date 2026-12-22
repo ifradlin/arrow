@@ -15,7 +15,7 @@ from .runner import run
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", nargs="+", required=True, help="cfgx files, composed in order")
-    parser.add_argument("--overrides", "-o", nargs="*", default=[], help="cfgx key=value overrides")
+    parser.add_argument("--overrides", "-o", nargs="*", action="extend", default=[], help="cfgx key=value overrides")
     args = parser.parse_args()
     torch.set_num_threads(min(torch.get_num_threads(), 8))
     config = cfgx.load(*args.config, overrides=args.overrides)

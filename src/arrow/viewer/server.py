@@ -484,7 +484,7 @@ def main():
         "--root", type=Path, help="Starting folder for browsing; default: data.root, else the examples"
     )
     parser.add_argument("--config", nargs="+", help="cfgx config file(s), merged in order")
-    parser.add_argument("--overrides", "-o", nargs="*", default=[], help="cfgx key=value overrides")
+    parser.add_argument("--overrides", "-o", nargs="*", action="extend", default=[], help="cfgx key=value overrides")
     args = parser.parse_args()
     config = (
         cfgx.load(*args.config, overrides=args.overrides)

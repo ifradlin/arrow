@@ -9,6 +9,7 @@ import torch.nn.functional as F
 from timm.layers.layer_scale import LayerScale
 from timm.layers.mlp import Mlp
 from torch import nn
+from torch.utils.checkpoint import checkpoint
 
 
 class CrossAttention(nn.Module):
@@ -56,12 +57,16 @@ class CrossBlock(nn.Module):
 
 
 class Decoder(nn.Module):
-    def __init__(self, dim, num_layers, num_heads):
+    def __init__(self, dim, num_layers, num_heads, gradient_ckpt=False):
         super().__init__()
         self.dim = dim
+        self.gradient_ckpt = gradient_ckpt
         self.blocks = nn.ModuleList([CrossBlock(dim, num_heads) for _ in range(num_layers)])
 
     def forward(self, query, context):
         for block in self.blocks:
-            query = block(query, context)
+            if self.training and self.gradient_ckpt:
+                query = checkpoint(block, query, context, use_reentrant=False)
+            else:
+                query = block(query, context)
         return query
