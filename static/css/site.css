@@ -411,7 +411,7 @@ h2 {
 h1 {
   max-width: 32ch;
   margin-inline: auto;
-  margin-bottom: var(--content-gap);
+  margin-bottom: 1.25rem;
   font-size: clamp(1.85rem, 2.8vw, 3.15rem);
 }
 
@@ -422,6 +422,15 @@ h2 {
 
 h3 {
   line-height: 1.25;
+}
+
+.venue {
+  margin-bottom: 1.75rem;
+  color: color-mix(in srgb, var(--ink) 80%, var(--paper));
+  font-family: "Google Sans", "Noto Sans", Arial, sans-serif;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.75rem;
 }
 
 .authors {
