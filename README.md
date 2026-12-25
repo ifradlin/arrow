@@ -17,6 +17,8 @@
 
 <p align="center">RWTH Aachen University</p>
 
+<p align="center"><strong>ICLR 2027</strong></p>
+
 <p align="center">
   <a href="https://arxiv.org/abs/2610.01314"><img src="https://img.shields.io/badge/arXiv-2610.01314-b31b1b?style=flat" alt="arXiv: 2610.01314" /></a>
   <a href="https://ifradlin.github.io/arrow/"><img src="https://img.shields.io/badge/Project-Page-e77732?style=flat" alt="Project page" /></a>
@@ -31,8 +33,8 @@
 
 ## Updates
 
-**Coming next:** training code.
-
+- **2026-12-25:** A preliminary version of the [training code](https://github.com/ifradlin/arrow/tree/training) is released. We will merge into `main` once the final reproduction run is done.
+- **2026-12-16:** ARROW is accepted to **ICLR 2027**!
 - **2026-11-03:** [Evaluation code](docs/EVAL.md) is released.
 - **2026-10-12:** Inference code, pretrained weights, and an interactive viewer are released.
 - **2026-10-01:** Our [paper](https://arxiv.org/abs/2610.01314) is available on arXiv.
@@ -168,16 +170,21 @@ Additional pose, video-depth and reconstruction protocols use the same shared ev
 
 ## Training
 
-Coming next.
+A preliminary version of the training code is available on the
+[`training` branch](https://github.com/ifradlin/arrow/tree/training).
+We will merge it into `main` once the final reproduction run is complete.
+
+See the [training guide](https://github.com/ifradlin/arrow/blob/training/docs/TRAIN.md)
+for instructions on preparing the data, starting a run, and resuming from a checkpoint.
 
 ## Citation
 
 ```bibtex
-@article{fradlin2026arrow,
+@inproceedings{fradlin2027arrow,
     title         = {{ARROW}: Arbitrary Reconstruction and Tracking of 4D Observations in the Wild},
     author        = {Fradlin, Ilya and Schmidt, Christian and Piekenbrinck, Jens and Knaebel, Karim and Martin Garcia, Gonzalo and Leibe, Bastian},
-    year          = 2026,
-    journal       = {arXiv preprint arXiv:2610.01314},
+    booktitle     = {International Conference on Learning Representations (ICLR)},
+    year          = 2027,
 }
 ```
 
